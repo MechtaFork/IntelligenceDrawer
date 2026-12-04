@@ -1,6 +1,7 @@
 torch
 numpy
 pillow
+PySide6
 
 # EMNIST data: download once to ~/.cache/emnist/emnist.zip
 #   https://biometrics.nist.gov/cs_links/EMNIST/gzip.zip  (~536 MB)
