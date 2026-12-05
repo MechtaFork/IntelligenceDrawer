@@ -1,13 +1,13 @@
 # Changelog
 
 What changed for the user in each release. The full text of each release, in English and
-Russian, is on the [releases page](https://github.com/ALEXalesha/IntelligenceDrawer/releases).
+Russian, is on the [releases page](https://github.com/MechtaFork/IntelligenceDrawer/releases).
 
 ## 1.3.1 - 2026-09-25 - The installer no longer asks for administrator rights
 
 It installs for the current user into `%LOCALAPPDATA%\Programs\DrawGuess`, like the author's other programs. Up to 1.3.0 it installed into Program Files and raised a UAC prompt for nothing the program needed. A copy left in Program Files by an older version is not touched (removing it needs admin rights); the installer says where it is.
 
-Everything else is as in [1.3.0](https://github.com/ALEXalesha/IntelegienceDrawer/releases/tag/v1.3.0): the window opens where it was closed.
+Everything else is as in [1.3.0](https://github.com/MechtaFork/IntelegienceDrawer/releases/tag/v1.3.0): the window opens where it was closed.
 
 64 tests green.
 

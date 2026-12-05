@@ -6,9 +6,9 @@
 
 **Draw with the mouse on a black canvas and a PyTorch convolutional network says what it is. Digits, letters, shapes, everyday objects and maths symbols; several symbols in a row are read as a number or a string.**
 
-[Download for Windows](https://github.com/ALEXalesha/IntelligenceDrawer/releases/latest) &nbsp;·&nbsp; [Русская версия этого файла](README.ru.md)
+[Download for Windows](https://github.com/MechtaFork/IntelligenceDrawer/releases/latest) &nbsp;·&nbsp; [Русская версия этого файла](README.ru.md)
 
-[![Status](https://img.shields.io/badge/status-stable-brightgreen)](#) [![Release](https://img.shields.io/github/v/release/ALEXalesha/IntelligenceDrawer)](https://github.com/ALEXalesha/IntelligenceDrawer/releases/latest) [![CI](https://github.com/ALEXalesha/IntelligenceDrawer/actions/workflows/ci.yml/badge.svg)](https://github.com/ALEXalesha/IntelligenceDrawer/actions/workflows/ci.yml) [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)](https://www.python.org/) [![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/) [![Built with Claude Code](https://img.shields.io/badge/Built_with-Claude_Code-D97757?logo=claude&logoColor=white)](https://claude.com/claude-code)
+[![Status](https://img.shields.io/badge/status-stable-brightgreen)](#) [![Release](https://img.shields.io/github/v/release/MechtaFork/IntelligenceDrawer)](https://github.com/MechtaFork/IntelligenceDrawer/releases/latest) [![CI](https://github.com/MechtaFork/IntelligenceDrawer/actions/workflows/ci.yml/badge.svg)](https://github.com/MechtaFork/IntelligenceDrawer/actions/workflows/ci.yml) [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)](https://www.python.org/) [![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/) [![Built with Claude Code](https://img.shields.io/badge/Built_with-Claude_Code-D97757?logo=claude&logoColor=white)](https://claude.com/claude-code)
 
 Code, tests and docs are written by Claude (Anthropic) in Claude Code. Ideas, testing and decisions - Alexey.
 
@@ -65,7 +65,7 @@ pip install -r requirements.txt
 python app.py
 ```
 
-`model.pt` is in the repository, so nothing has to be trained first. Ready Windows builds - installer and portable - are on the [releases page](https://github.com/ALEXalesha/IntelligenceDrawer/releases/latest); they carry a CPU build of PyTorch, which is why they weigh about 170 MB. Since 1.3.1 the installer is per user (`%LOCALAPPDATA%\Programs\DrawGuess`) and asks for no admin rights. The window opens where it was closed (`%APPDATA%\DrawGuess\window.json`); its size is fixed, so only the place is kept.
+`model.pt` is in the repository, so nothing has to be trained first. Ready Windows builds - installer and portable - are on the [releases page](https://github.com/MechtaFork/IntelligenceDrawer/releases/latest); they carry a CPU build of PyTorch, which is why they weigh about 170 MB. Since 1.3.1 the installer is per user (`%LOCALAPPDATA%\Programs\DrawGuess`) and asks for no admin rights. The window opens where it was closed (`%APPDATA%\DrawGuess\window.json`); its size is fixed, so only the place is kept.
 
 ## Tests
 
