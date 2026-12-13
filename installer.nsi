@@ -8,7 +8,7 @@ Unicode true
 !define APP_NAME "DrawGuess"
 !define APP_EXE  "DrawGuess.exe"
 !define PUBLISHER "Alexey"
-!define APP_VERSION "1.3.1"
+!define APP_VERSION "2.0.0"
 
 Name "${APP_NAME}"
 OutFile "release\DrawGuess-${APP_VERSION}-Setup.exe"

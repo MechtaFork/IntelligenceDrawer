@@ -1,30 +1,41 @@
-"""Один корень Tk на весь прогон.
+"""Общее для законов окна (2.0.0, PySide6): одно QApplication на прогон, окна невидимые (offscreen),
+настройки - во временной папке, мазки - поддельными событиями мыши."""
+import os
+import sys
 
-Если создавать и разрушать много tk.Tk() в одном процессе, Tcl время от
-времени падает при старте с «init.tcl ... tk wasn't installed properly».
-Поэтому корень общий, а перед каждым тестом с него снимаются виджеты
-прошлого окна.
-"""
-import tkinter as tk
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+os.environ.setdefault("QT_QPA_FONTDIR", os.path.join(os.environ.get("WINDIR", "C:/Windows"), "Fonts"))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import pytest
+import pytest  # noqa: E402
+from PySide6.QtCore import QPointF, Qt  # noqa: E402
+from PySide6.QtWidgets import QApplication  # noqa: E402
 
 
 @pytest.fixture(scope="session")
-def tk_root():
-    r = tk.Tk()
-    r.withdraw()
-    yield r
-    r.destroy()
+def qapp():
+    return QApplication.instance() or QApplication([])
 
 
-@pytest.fixture
-def root(tk_root):
-    for child in tk_root.winfo_children():
-        child.destroy()
-    tk_root.resizable(True, True)
-    for col in range(3):
-        tk_root.grid_columnconfigure(col, weight=0, minsize=0)
-    yield tk_root
-    for child in tk_root.winfo_children():
-        child.destroy()
+class Ev:
+    """Событие мыши для холста: только то, что он читает."""
+
+    def __init__(self, x, y, button=Qt.MouseButton.LeftButton):
+        self._p, self._b = QPointF(x, y), button
+
+    def position(self):
+        return self._p
+
+    def button(self):
+        return self._b
+
+
+def draw(win, stroke):
+    """Провести мазок по холсту окна (толщина - из мазка)."""
+    c = win.canvas
+    c.pen = stroke.width
+    (x, y), rest = stroke.points[0], stroke.points[1:]
+    c.mousePressEvent(Ev(round(x), round(y)))
+    for x, y in rest:
+        c.mouseMoveEvent(Ev(round(x), round(y)))
+    c.mouseReleaseEvent(Ev(round(x), round(y)))

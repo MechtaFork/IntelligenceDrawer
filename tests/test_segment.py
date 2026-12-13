@@ -4,15 +4,15 @@ import os
 import random
 import re
 import sys
-import tkinter as tk
-from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import app  # noqa: E402
+import gui  # noqa: E402
+import recognizer  # noqa: E402
 import segment  # noqa: E402
+import settings  # noqa: E402
 from segment import Stroke  # noqa: E402
 
 W = 30
@@ -95,7 +95,7 @@ def test_random_drawings_keep_the_partition_invariants():
     for _ in range(500):
         strokes = []
         for _ in range(rng.randint(1, 9)):
-            w = rng.randint(app.PEN_MIN, app.PEN_MAX)
+            w = rng.randint(settings.PEN_MIN, settings.PEN_MAX)
             pts = [(rng.randint(0, 500), rng.randint(0, 500)) for _ in range(rng.randint(1, 6))]
             strokes.append(Stroke(w, pts))
         groups = segment.group_strokes(strokes)
@@ -108,17 +108,17 @@ def test_random_drawings_keep_the_partition_invariants():
                 b.strokes[0].x0 >= a.strokes[-1].x0
 
 
-def test_render_matches_the_window_drawing(root):
+def test_render_matches_the_window_drawing(qapp):
     """Картинка группы рисуется так же, как окно рисует на холсте: одиночный
     символ, отрендеренный заново, совпадает с тем, что нарисовал человек."""
-    win = app.DrawApp(root)
+    from conftest import Ev
+    c = gui.Canvas()
     pts = [(100, 100), (180, 140), (220, 260), (160, 330)]
-    win._press(SimpleNamespace(x=pts[0][0], y=pts[0][1]))
+    c.mousePressEvent(Ev(*pts[0]))
     for x, y in pts[1:]:
-        win._move(SimpleNamespace(x=x, y=y))
-    win.last = None
-    again = segment.render(win.strokes, app.CANVAS)
-    assert np.array_equal(np.asarray(again), np.asarray(win.image))
+        c.mouseMoveEvent(Ev(x, y))
+    again = segment.render(c.strokes, gui.CANVAS)
+    assert np.array_equal(np.asarray(again), np.asarray(c.image))
 
 
 # ---- чтение строки ---------------------------------------------------------------
@@ -268,76 +268,80 @@ def test_join():
 
 # ---- окно ------------------------------------------------------------------------
 
-@pytest.fixture
-def win(root):          # общий скрытый корень Tk из conftest.py
-    return app.DrawApp(root)
+from conftest import Ev, draw  # noqa: E402
 
 
-def draw(win, stroke):
-    (x, y), rest = stroke.points[0], stroke.points[1:]
-    win.pen.set(stroke.width)
-    win._press(SimpleNamespace(x=round(x), y=round(y)))
-    for x, y in rest:
-        win._move(SimpleNamespace(x=round(x), y=round(y)))
-    win._release(None)
-
-
-def test_click_without_moving_leaves_a_dot(win):
-    win._press(SimpleNamespace(x=250, y=250))
-    win._release(None)
-    assert np.asarray(win.image)[250, 250] == 255
-    assert len(win.strokes) == 1 and win.canvas.find_all()
-
-
-def test_clear_forgets_strokes(win):
-    draw(win, line(100, 100, 100, 300))
-    win.clear()
-    assert win.strokes == []
-
-
-def test_window_reads_several_symbols_with_a_fake_net(win):
-    """Подставная сеть узнаёт символ по тому, где он стоит на холсте: левый - «6»,
-    правый - «5». Окно обязано сказать «65» и показать каждый символ."""
+def fake_model(pick):
+    """Подставная сеть: pick(номер вызова) -> какой класс назвать."""
     import torch
-
-    n = len(win.labels)
-    six, five = win.labels.index("6"), win.labels.index("5")
+    labels = recognizer.load_labels(gui.HERE)
+    n = len(labels)
     calls = []
 
     def net(t):
         calls.append(t)
         p = torch.full((n,), 1e-4)
-        p[six if len(calls) == 1 else five] = 0.9
+        p[labels.index(pick(len(calls)))] = 0.9
         return torch.log(p / p.sum()).unsqueeze(0)
+    m = recognizer.Model(net, labels)
+    m.calls = calls
+    return m
 
-    win.net = net
+
+@pytest.fixture
+def win(qapp, tmp_path):
+    w = gui.MainWindow(str(tmp_path / "settings.json"), load=lambda: fake_model(lambda k: "6"))
+    w.start_loading(wait=True)
+    yield w
+    w.deleteLater()
+
+
+def text(win):
+    return win.answer.text()
+
+
+def test_click_without_moving_leaves_a_dot(win):
+    win.canvas.mousePressEvent(Ev(250, 250))
+    win.canvas.mouseReleaseEvent(Ev(250, 250))
+    assert np.asarray(win.canvas.image)[250, 250] == 255
+    assert len(win.canvas.strokes) == 1
+
+
+def test_clear_forgets_strokes(win):
+    draw(win, line(100, 100, 100, 300))
+    win.clear()
+    assert win.canvas.strokes == []
+    assert not np.asarray(win.canvas.image).any()
+
+
+def test_window_reads_several_symbols_with_a_fake_net(win):
+    """Подставная сеть узнаёт символ по порядку: первый - «6», второй - «5». Окно обязано
+    сказать «65» и показать каждый символ."""
+    win.model = fake_model(lambda k: "6" if k % 2 == 1 else "5")
     draw(win, ring(150, 250, 60))
     draw(win, line(330, 150, 450, 150))
-    calls.clear()
+    win.model.calls.clear()
     draw(win, ring(380, 290, 60))
-    assert len(calls) == 2, "каждый символ должен идти в сеть отдельно"
-    text = win.guess.cget("text")
-    assert text.splitlines()[1].startswith("65"), text
-    assert "По символам:" in text
-    assert re.search(r"^6\s+\d+%", text, re.M) and re.search(r"^5\s+\d+%", text, re.M), text
+    assert len(win.model.calls) == 2, "каждый символ должен идти в сеть отдельно"
+    t = text(win)
+    assert t.splitlines()[1].startswith("65"), t
+    assert "По символам:" in t
+    assert re.search(r"^6\s+\d+%", t, re.M) and re.search(r"^5\s+\d+%", t, re.M), t
 
 
 def test_many_symbols_do_not_grow_the_window(win):
-    root = win.root
-    root.update_idletasks()
-    before = (root.winfo_reqwidth(), root.winfo_reqheight())
+    before = win.size()
     for k in range(16):                      # больше MAX_SYMBOLS и длиннее MAX_TEXT
         x = 15 + k * 30
-        draw(win, line(x, 150, x, 350, w=app.PEN_MIN))
-    text = win.guess.cget("text")
-    assert text.count("\n") <= 3 + app.MAX_SYMBOLS + 1
-    shown = text.splitlines()[1].split("   ")[0]
-    assert len(shown) <= app.MAX_TEXT and shown.endswith("…"), shown
-    root.update_idletasks()
-    assert (root.winfo_reqwidth(), root.winfo_reqheight()) == before
+        draw(win, line(x, 150, x, 350, w=settings.PEN_MIN))
+    t = text(win)
+    assert t.count("\n") <= 3 + recognizer.MAX_SYMBOLS + 1
+    shown = t.splitlines()[1].split("   ")[0]
+    assert len(shown) <= recognizer.MAX_TEXT and shown.endswith("…"), shown
+    assert win.size() == before
 
 
-@pytest.mark.skipif(not os.path.exists(os.path.join(app.HERE, "model.pt")), reason="нет model.pt")
+@pytest.mark.skipif(not os.path.exists(os.path.join(gui.HERE, "model.pt")), reason="нет model.pt")
 @pytest.mark.parametrize("expected, strokes", [
     ("10", [line(130, 130, 130, 370), ring(340, 250, 70, ry=120)]),
     ("10", [line(130, 130, 130, 370), ring(340, 250, 100)]),          # круглый ноль
@@ -346,11 +350,16 @@ def test_many_symbols_do_not_grow_the_window(win):
     ("101", [line(80, 130, 80, 370), ring(250, 250, 65, ry=120), line(420, 130, 420, 370)]),
     ("bc", [line(150, 110, 150, 370), ring(205, 305, 55, ry=65), arc(390, 305, 55, 65)]),
 ])
-def test_real_model_reads_numbers(win, expected, strokes):
+def test_real_model_reads_numbers(qapp, tmp_path, expected, strokes):
     """Настоящая модель, числа из раздельных символов. Без разрезания вся
     картинка шла в сеть одним символом; без правила похожих знаков «1» была
     бы «|», а круглый «0» - «°»."""
-    for s in strokes:
-        draw(win, s)
-    shown = win.guess.cget("text").splitlines()[1].split("   ")[0]
-    assert shown == expected, win.guess.cget("text")
+    w = gui.MainWindow(str(tmp_path / "s.json"))
+    w.start_loading(wait=True)
+    try:
+        for st in strokes:
+            draw(w, st)
+        shown = w.answer.text().splitlines()[1].split("   ")[0]
+        assert shown == expected, w.answer.text()
+    finally:
+        w.deleteLater()

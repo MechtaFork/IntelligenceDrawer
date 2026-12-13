@@ -16,7 +16,9 @@ Code, tests and docs are written by Claude (Anthropic) in Claude Code. Ideas, te
 
 </div>
 
-> **The interface is in Russian.** In the screenshot above, "Думаю это" means "I think it is" and "По символам" means "symbol by symbol". The class labels for objects are Russian too.
+> **Russian or English** - the button under the brush width switches the window, and words and signs are named in that language. Six themes of Paint Pro.
+
+<img src="docs/screenshots/window-soft-en.png" width="820" alt="DrawGuess window, Soft theme, English">
 
 ## What it knows
 
@@ -65,7 +67,7 @@ pip install -r requirements.txt
 python app.py
 ```
 
-`model.pt` is in the repository, so nothing has to be trained first. Ready Windows builds - installer and portable - are on the [releases page](https://github.com/MechtaFork/IntelligenceDrawer/releases/latest); they carry a CPU build of PyTorch, which is why they weigh about 170 MB. Since 1.3.1 the installer is per user (`%LOCALAPPDATA%\Programs\DrawGuess`) and asks for no admin rights. The window opens where it was closed (`%APPDATA%\DrawGuess\window.json`); its size is fixed, so only the place is kept.
+`model.pt` is in the repository, so nothing has to be trained first. Ready Windows builds - installer and portable - are on the [releases page](https://github.com/MechtaFork/IntelligenceDrawer/releases/latest); they carry a CPU build of PyTorch, which is why they weigh about 170 MB. Since 1.3.1 the installer is per user (`%LOCALAPPDATA%\Programs\DrawGuess`) and asks for no admin rights. The window opens where it was closed and remembers theme, language and brush width (`%APPDATA%\DrawGuess\settings.json`).
 
 ## Tests
 
@@ -73,13 +75,15 @@ python app.py
 build_env\Scripts\python.exe -m pytest tests
 ```
 
-64 tests, about 50 seconds.
+61 laws, about 10 seconds; windows are invisible (`QT_QPA_PLATFORM=offscreen`).
 
-`test_app.py` drives a real window, kept hidden: the window size never changes, not even under the longest possible list of guesses; a stroke lands both on the canvas and in the image the network sees; the brush width works; "clear" resets everything; the same drawing in a different corner produces the same input; the 30 % boundary between "I think it is" and "not sure", the 2 % cut-off and the limit of 8 lines are checked against a stub network with known probabilities; without `model.pt` the window explains what to do.
+`test_gui.py` (2.0.0): the window is up before the network and says so, with the canvas and buttons off until it is ready; a missing or broken model is explained in words; the eraser removes a whole stroke and the network's picture matches a fresh redraw; brush width, six themes and two languages switch and are remembered; text is readable in every theme (WCAG contrast); a broken settings file never stops the window; the size is fixed; 20 windows open and close without growing memory.
+
+`test_recognizer.py`: every class has a readable name in both languages (a lone "-" no longer looks like a missing label); the 30 % boundary, the 2 % cut-off, at most 8 lines, guesses in falling order over 150 random probability sets; long strings are cut; the same drawing elsewhere on the canvas gives the same input; the real model loads and answers.
 
 `test_segment.py` checks the cutting and the string rules: "65" is two symbols while "=", "i", "÷", "+" and "4" are one; drawing order does not matter; over 500 random drawings every stroke ends up in exactly one symbol and symbols come out left to right; a re-rendered symbol matches the drawn one pixel for pixel; "b5" reads as "65", "|°" as "10", "SOS" stays a word; over 2000 random probability sets the confidence stays in [0, 1] and equals the product, and a digit is never swapped for a non-digit. On the real model, drawn "10", "11" and "70" are read exactly so.
 
-Then the tests were checked against deliberate damage: 10 planted bugs in the window and 37 in the cutting and string rules. All 47 were caught.
+Then the tests were checked against deliberate damage: 15 planted bugs in the window, the answer, settings and themes (`tools/mutate.py`) and 37 earlier in the cutting and string rules. All were caught.
 
 ## Retraining from scratch
 
@@ -99,11 +103,11 @@ One trap is worth writing down: `installer.nsi` must be UTF-8 **with** a BOM. Wi
 
 ## Screenshots are generated
 
-`tools/make_screenshot.py` opens the real window, draws "10" through the same mouse handlers a hand would use, and captures the window with `PrintWindow`. A screen grab by window rectangle would be wrong: a window that just opened can sit behind others, and then the shot catches someone else's content. Tkinter widgets have no `grab()` of their own, which is why it goes through the Windows API.
+`tools/make_screenshot.py` opens the real window invisibly (offscreen), draws "10" through the same mouse handlers a hand would use, waits for the real network and captures the window itself with `QWidget.grab()` - not the screen, where a fresh window can sit behind others. Two shots: Glass in Russian, Soft in English.
 
 ## Stack
 
-Python · PyTorch · NumPy · Pillow · Tkinter · PyInstaller · NSIS
+Python · PyTorch · NumPy · Pillow · PySide6 · PyInstaller · NSIS
 
 ## Licence
 

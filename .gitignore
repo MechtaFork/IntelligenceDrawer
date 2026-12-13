@@ -25,3 +25,4 @@ hasy.tar.bz2
 
 # ---- Прочее ----
 .remember/
+.coverage
